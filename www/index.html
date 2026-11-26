@@ -27,8 +27,9 @@ label{display:block;font-size:12px;color:var(--m);margin-top:10px}
 .item{padding:10px 0;border-top:1px solid #eef5f3}.item:first-of-type{border-top:0}
 #sh{display:none;position:fixed;inset:0;z-index:9}#sh.open{display:block}.bg{position:absolute;inset:0;background:#0006}.box{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#16302b;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:10;white-space:nowrap}#toast.on{opacity:1}
+#splash{position:fixed;inset:0;z-index:99;background:#fff;display:grid;place-items:center;transition:opacity .45s}#splash img{width:36.6vw;max-width:260px;animation:pop .9s ease-out both}#splash.off{opacity:0;pointer-events:none}@keyframes pop{from{transform:scale(.88);opacity:.4}to{transform:scale(1);opacity:1}}
 </style></head><body>
-<header><h1 id="h1"></h1><p id="hp"></p></header><main id="main"></main><nav id="nav"></nav><div id="sh"></div><div id="toast"></div>
+<div id="splash"><img src="logo.png" alt="logo"></div><header><h1 id="h1"></h1><p id="hp"></p></header><main id="main"></main><nav id="nav"></nav><div id="sh"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),K='rutinku_v1';
 let db=JSON.parse(localStorage.getItem(K)||'null')||{tx:[],rem:[],rec:[]},tab=0,selCat='makan',ai={};
@@ -44,13 +45,13 @@ const uid=()=>Date.now()+Math.floor(Math.random()*999);
 const num=v=>parseInt(String(v||'').replace(/\D/g,''))||0;
 const CATS={belanja:['🛒','Belanja rumah'],makan:['🍜','Makan & jajan'],transport:['⛽','Transport & BBM'],tagihan:['🧾','Tagihan bulanan'],kendaraan:['🔧','Perawatan kendaraan'],kesehatan:['💊','Kesehatan'],hiburan:['🎬','Hiburan'],lain:['📦','Lainnya']};
 const PRE={servis:{t:'Servis berkala',km:1,ev:180,kmE:5000,cat:'kendaraan',ic:'🔧'},oli:{t:'Ganti oli',km:1,ev:90,kmE:2500,cat:'kendaraan',ic:'🛢️'},pajak:{t:'Pajak kendaraan',ev:365,cat:'kendaraan',ic:'🚗'},listrik:{t:'Bayar listrik',ev:30,cat:'tagihan',ic:'💡'},air:{t:'Bayar air',ev:30,cat:'tagihan',ic:'🚰'},internet:{t:'Bayar internet',ev:30,cat:'tagihan',ic:'📶'},rumah:{t:'Perawatan rumah/alat',ev:90,cat:'lain',ic:'🏠'},lain:{t:'Pengingat lain',ev:0,cat:'lain',ic:'⏰'}};
-const HD=[['Rutinitas & Pengingat','Biar nggak ada yang terlewat 🌿'],['Catat Pengeluaran','Sekali ketuk, langsung tercatat'],['Analisis Keuangan','Lihat ke mana uangmu pergi'],['Berulang & Tagihan','Jadwal beli berikutnya dihitung otomatis'],['Asisten Pintar','Tulis santai, aku yang rapikan']];
+const HD=[['Rutinitas & Pengingat','Biar nggak ada yang terlewat 🌿'],['Catat Pengeluaran','Sekali ketuk, langsung tercatat'],['Analisis Keuangan','Lihat ke mana uangmu pergi'],['Berulang & Tagihan','Jadwal beli berikutnya dihitung otomatis'],['Asisten & Setelan','Catat cepat, atur notifikasi']];
 const TABS=[['🏠','Rutinitas'],['💸','Catat'],['📊','Analisis'],['🔁','Berulang'],['✨','Asisten']];
 function toast(m){const t=$('#toast');t.textContent=m;t.className='on';setTimeout(()=>t.className='',1800)}
 function sheet(h){$('#sh').innerHTML='<div class="bg" onclick="closeSh()"></div><div class="box">'+h+'</div>';$('#sh').className='open'}
 function closeSh(){$('#sh').className=''}
 function go(i){tab=i;render();scrollTo(0,0)}
-function render(){$('#nav').innerHTML=TABS.map((t,i)=>`<button class="${i==tab?'on':''}" onclick="go(${i})"><span>${t[0]}</span>${t[1]}</button>`).join('');$('#h1').textContent=HD[tab][0];$('#hp').textContent=HD[tab][1];$('#main').innerHTML=[vRem,vTx,vAna,vRec,vAI][tab]()}
+function render(){$('#nav').innerHTML=TABS.map((t,i)=>`<button class="${i==tab?'on':''}" onclick="go(${i})"><span>${t[0]}</span>${t[1]}</button>`).join('');$('#h1').textContent=HD[tab][0];$('#hp').textContent=HD[tab][1];$('#main').innerHTML=[vRem,vTx,vAna,vRec,vAI][tab]();if(tab==4)notifInit()}
 /* ===== 1. Rutinitas ===== */
 function remInfo(r){let u=9e9,l=[];if(r.due){const d=diff(r.due);u=d;l.push(d<0?`Terlambat ${-d} hari`:d==0?'Hari ini':`${d} hari lagi (${fmtD(r.due)})`)}
 if(r.km){const left=r.kmLast+r.kmEvery-r.kmNow;l.push(left<=0?`Lewat ${-left} km`:`${left.toLocaleString('id-ID')} km lagi`);if(left<=0)u=Math.min(u,0);else if(left<=500)u=Math.min(u,3)}
@@ -71,12 +72,12 @@ save();render();toast('Selesai ✓')}
 function updKm(id){const r=db.rem.find(x=>x.id==id),k=parseInt(prompt('Kilometer sekarang?',r.kmNow));if(k>0){r.kmNow=k;save();render()}}
 function delRem(id){if(confirm('Hapus pengingat ini?')){db.rem=db.rem.filter(x=>x.id!=id);save();render()}}
 /* ===== 2. Catat ===== */
-function vTx(){const L=[...db.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).slice(0,40);
+function vTx(){curPh=curBig=null;const L=[...db.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).slice(0,40);
 return `<div class="card"><h3>Pengeluaran baru</h3><input id="t_a" type="number" inputmode="numeric" placeholder="Nominal (Rp)" style="font-size:20px;font-weight:700"><div class="chips">${Object.entries(CATS).map(([k,v])=>`<button class="chip ${k==selCat?'on':''}" data-k="${k}" onclick="pick('${k}')">${v[0]} ${v[1]}</button>`).join('')}</div><input id="t_n" placeholder="Catatan (opsional)"><label>Tanggal</label><input type="date" id="t_d" value="${today()}"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="t_r" style="width:auto;margin:0"> Pengeluaran rutin</label><label>Foto struk / bukti (opsional)</label><div class="row" style="gap:8px"><label class="btn ghost" style="flex:1;text-align:center;margin:4px 0 0">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="gotPh(this)" hidden></label><label class="btn ghost" style="flex:1;text-align:center;margin:4px 0 0">🖼️ Galeri<input type="file" accept="image/*" onchange="gotPh(this)" hidden></label></div><div id="ph_box"></div><div id="ph_txt"></div><button class="btn" onclick="saveTx()">Simpan</button></div>
 <div class="card"><h3>Terakhir dicatat</h3>${L.length?L.map(x=>`<div class="item row"><div class="ic">${CATS[x.cat][0]}</div><div class="grow"><b>${esc(x.note||CATS[x.cat][1])}</b><div style="font-size:12px;color:var(--m)">${fmtD(x.d)} • ${CATS[x.cat][1]}${x.rutin?' • rutin':''}</div></div><b>${rp(x.amt)}</b>${x.ph?`<button class="sm" onclick="viewPh(${x.id})">📎</button>`:''}<button class="sm d" onclick="delTx(${x.id})">✕</button></div>`).join(''):'<div class="empty">Belum ada catatan 🍃</div>'}</div>`}
 function pick(k){selCat=k;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.k==k))}
-function saveTx(){const a=num($('#t_a').value);if(!a)return toast('Isi nominal dulu ya');const id=uid();db.tx.push({id,d:$('#t_d').value||today(),amt:a,cat:selCat,note:$('#t_n').value.trim(),rutin:$('#t_r').checked,ph:!!curPh});if(curPh)phPut(id,curPh);curFile=curPh=null;save();render();toast('Tercatat ✓')}
-function delTx(id){const t=db.tx.find(x=>x.id==id);if(t&&t.ph)phDel(id);db.tx=db.tx.filter(x=>x.id!=id);save();render()}
+function saveTx(){const a=num($('#t_a').value);if(!a)return toast('Isi nominal dulu ya');const id=uid(),pk=curPh?'p'+id+'_'+Math.random().toString(36).slice(2,8):false;db.tx.push({id,d:$('#t_d').value||today(),amt:a,cat:selCat,note:$('#t_n').value.trim(),rutin:$('#t_r').checked,ph:pk});if(pk)phPut(pk,curPh);curPh=curBig=null;save();render();toast('Tercatat ✓')}
+function delTx(id){const t=db.tx.find(x=>x.id==id);if(t&&t.ph)phDel(pkOf(t));db.tx=db.tx.filter(x=>x.id!=id);save();render()}
 /* ===== 3. Analisis ===== */
 function stats(){const t=today(),ym=t.slice(0,7),pd=new Date();pd.setMonth(pd.getMonth()-1,1);const pym=iso(pd).slice(0,7),w=addD(t,-6),S=f=>db.tx.filter(f).reduce((a,x)=>a+x.amt,0);
 return{S,ym,pym,day:S(x=>x.d==t),week:S(x=>x.d>=w&&x.d<=t),mon:S(x=>x.d.startsWith(ym)),prev:S(x=>x.d.startsWith(pym))}}
@@ -119,54 +120,93 @@ if(i==3)o=`Sekitar ${rp(e.total)}: rutin ${rp(e.ru)} + tidak rutin ${rp(e.tr)}.`
 ai.out=o;render()}
 function vAI(){return `<div class="card"><h3>✨ Tulis saja, aku yang catat</h3><textarea id="a_t" rows="3" placeholder="contoh: beli galon 20rb, makan siang 25 ribu, bensin 50000">${esc(ai.txt||'')}</textarea><button class="btn" onclick="aiParse()">Pahami & catat</button>${ai.pend?`<div style="margin-top:12px">${ai.pend.map(x=>`<div class="item row"><div class="ic">${CATS[x.cat][0]}</div><div class="grow"><b>${esc(x.note)}</b><div style="font-size:12px;color:var(--m)">${CATS[x.cat][1]}${x.rutin?' • rutin':''}</div></div><b>${rp(x.amt)}</b></div>`).join('')}<button class="btn" onclick="aiSave()">Simpan semua</button></div>`:''}</div>
 <div class="card"><h3>Tanya asisten</h3><div class="chips">${QS.map((q,i)=>`<button class="chip" onclick="aiAsk(${i})">${q}</button>`).join('')}</div>${ai.out?`<div style="font-size:14px;line-height:1.5;background:#0f9d8a10;border-radius:14px;padding:12px">${ai.out}</div>`:''}</div>
-<div class="card"><h3>Cadangan data</h3><p style="font-size:12px;color:var(--m)">Foto lampiran tidak ikut disalin, hanya catatan.</p><div class="acts"><button class="sm" onclick="bk()">Salin cadangan</button><button class="sm" onclick="rs()">Pulihkan</button></div></div>`}
+${notifCard()}<div class="card"><h3>Cadangan data</h3><p style="font-size:12px;color:var(--m)">Foto lampiran tidak ikut disalin, hanya catatan.</p><div class="acts"><button class="sm" onclick="bk()">Salin cadangan</button><button class="sm" onclick="rs()">Pulihkan</button></div></div>`}
 function bk(){navigator.clipboard.writeText(JSON.stringify(db)).then(()=>toast('Cadangan tersalin ✓'),()=>toast('Gagal menyalin'))}
 function rs(){const t=prompt('Tempel teks cadangan:');if(!t)return;try{const d=JSON.parse(t);if(!(d.tx&&d.rem&&d.rec))throw 0;db=d;save();render();toast('Data dipulihkan ✓')}catch(e){toast('Format tidak valid')}}
 /* ===== Foto lampiran & baca struk (offline) ===== */
-let curFile=null,curPh=null;
+let curPh=null,curBig=null;
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('rutinku',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const phPut=(k,v)=>idb.then(d=>new Promise(ok=>{const t=d.transaction('ph','readwrite');t.objectStore('ph').put(v,k);t.oncomplete=ok}));
 const phGet=k=>idb.then(d=>new Promise(ok=>{const q=d.transaction('ph').objectStore('ph').get(k);q.onsuccess=()=>ok(q.result)}));
 const phDel=k=>idb.then(d=>{d.transaction('ph','readwrite').objectStore('ph').delete(k)});
-async function viewPh(id){const d=await phGet(id);sheet(d?`<img src="${d}" style="width:100%;border-radius:14px">`:'<div class="empty">Foto tidak ditemukan</div>')}
-function imgTo(f,max,q,pre){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const s=Math.min(pre?2:1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
-if(pre){const d=x.getImageData(0,0,c.width,c.height),p=d.data,h=new Uint32Array(256),n=c.width*c.height;for(let i=0;i<p.length;i+=4){const g=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)|0;p[i]=p[i+1]=p[i+2]=g;h[g]++}
-let lo=0,hi=255,a=0;while(lo<255&&(a+=h[lo])<n*.01)lo++;a=0;while(hi>0&&(a+=h[hi])<n*.01)hi--;const k=255/Math.max(1,hi-lo);for(let i=0;i<p.length;i+=4){const g=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0)}
-URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Gambar tidak bisa dibuka'));im.src=URL.createObjectURL(f)})}
-async function gotPh(i){const f=i.files[0];if(!f)return;try{curFile=f;curPh=await imgTo(f,1000,.7,false);showPh()}catch(e){toast(e.message)}}
+const pkOf=x=>x.ph===true?x.id:x.ph;
+async function viewPh(id){const t=db.tx.find(x=>x.id==id),d=t&&await phGet(pkOf(t));sheet(d?`<img src="${d}" style="width:100%;border-radius:14px"><p style="font-size:13px;margin-top:8px"><b>${esc(t.note||CATS[t.cat][1])}</b> • ${rp(t.amt)} • ${fmtD(t.d)}</p>`:'<div class="empty">Foto tidak ditemukan</div>')}
+const readF=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Foto tidak bisa dibaca'));r.readAsDataURL(f)});
+const loadImg=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('Gambar tidak bisa dibuka'));im.src=u});
+async function draw(u,max){const im=await loadImg(u),s=Math.min(1.5,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
+async function gotPh(i){const f=i.files[0];if(!f)return;try{const u=await readF(f);i.value='';curPh=(await draw(u,1000)).toDataURL('image/jpeg',.7);curBig=(await draw(u,2400)).toDataURL('image/jpeg',.92);showPh()}catch(e){i.value='';toast(errS(e))}}
 function showPh(){$('#ph_box').innerHTML=curPh?`<div class="row" style="margin-top:10px"><img src="${curPh}" style="width:64px;height:64px;object-fit:cover;border-radius:12px"><div class="grow"><div class="acts" style="margin:0"><button class="sm" onclick="runOcr()">🔍 Baca otomatis</button><button class="sm d" onclick="clearPh()">Hapus foto</button></div><div id="ph_st" style="font-size:12px;color:var(--m);margin-top:5px">Foto jadi lampiran. Tekan Baca otomatis untuk mengisi form.</div></div></div>`:'';$('#ph_txt').innerHTML=''}
-function clearPh(){curFile=curPh=null;showPh()}
+function clearPh(){curPh=curBig=null;showPh()}
+const errS=e=>e&&e.message||(typeof e=='string'?e:JSON.stringify(e));
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Waktu habis menyiapkan pembaca')),ms))]);
 function loadOcr(){return window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=ok;s.onerror=()=>no(new Error('Modul baca struk tidak ditemukan'));document.head.appendChild(s)})}
-async function runOcr(){const st=$('#ph_st');if(!curFile)return;try{st.textContent='Menyiapkan…';await loadOcr();const img=await imgTo(curFile,2200,.9,true),base=new URL('ocr/',location.href).href;
-const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,logger:m=>{if(m.status==='recognizing text')st.textContent='Membaca… '+Math.round(m.progress*100)+'%'}});
-const r=await w.recognize(img);await w.terminate();fillForm(parseReceipt(r.data.text),r.data.text)}catch(e){st.textContent='Gagal membaca: '+(e.message||e)}}
-function fillForm(o,text){const set=(id,v)=>{if(v&&!$(id).value)$(id).value=v};set('#t_a',o.amt);set('#t_n',o.toko);if(o.d)$('#t_d').value=o.d;if(o.cat)pick(o.cat);
-$('#ph_st').textContent=(o.amt?'✅ Terbaca. ':'⚠️ Total belum terbaca. ')+'Periksa dulu dan koreksi kalau perlu.';
-$('#ph_txt').innerHTML=`<details><summary style="font-size:12px;color:var(--m);margin-top:6px">Lihat teks hasil baca</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--m)">${esc(text)}</pre></details>`}
+function prep(c,mode){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data,n=w*h,g=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=(p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11)|0;
+const o=mode=='bin'?binarize(g,w,h):binarize(g,w,h,.85,16,0);
+for(let i=0;i<n;i++)p[i*4]=p[i*4+1]=p[i*4+2]=o[i];x.putImageData(d,0,0);return c}
+async function runOcr(){if(!curBig)return;const say=t=>{const e=$('#ph_st');if(e)e.textContent=t};let pass=1,w;
+try{say('Menyiapkan…');await loadOcr();const base=new URL('ocr/',location.href).href,
+mk=b=>Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:b,logger:m=>{if(m.status==='recognizing text')say(`Membaca (${pass}/2) ${Math.round(m.progress*100)}%`)}});
+try{w=await tmo(mk(false),90000)}catch(e){w=await tmo(mk(true),90000)}
+await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+let r=await w.recognize(prep(await draw(curBig,2400),'bin')),txt=r.data.text,res=parseReceipt(txt);
+if(!res.sure){pass=2;r=await w.recognize(prep(await draw(curBig,2400),'bin2'));const t2=r.data.text,r2=parseReceipt(t2);if(r2.sure||!txt.trim())res=r2;txt=txt+'\n----\n'+t2}
+fillForm(res,txt)}catch(e){say('Gagal membaca: '+errS(e)+'. Isi manual ya, foto tetap tersimpan sebagai lampiran.')}finally{try{w&&w.terminate()}catch(e){}}}
+function fillForm(o,text){const set=(id,v)=>{if(v&&!$(id).value)$(id).value=v};if(o.sure)set('#t_a',o.amt);set('#t_n',o.toko);if(o.d)$('#t_d').value=o.d;if(o.cat)pick(o.cat);
+const cs=cands(text).filter(v=>!o.sure||v!==o.amt).slice(0,6);
+$('#ph_st').textContent=(o.sure?'✅ Total terbaca. Periksa dan koreksi kalau perlu.':'⚠️ Total belum pasti. Pilih angka yang benar di bawah, atau isi manual.');
+$('#ph_txt').innerHTML=(cs.length?`<div style="font-size:12px;color:var(--m);margin-top:8px">Angka di struk (ketuk untuk pakai sebagai total):</div><div class="chips">${cs.map(v=>`<button class="chip" onclick="$('#t_a').value=${v}">${rp(v)}</button>`).join('')}</div>`:'')+`<details><summary style="font-size:12px;color:var(--m);margin-top:6px">Lihat teks hasil baca</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--m)">${esc(text)}</pre></details>`}
 //PARSE-START
 const STORE=[['transport','spbu pertamina shell parkir tol'],['kesehatan','apotek kimia farma guardian century klinik'],['tagihan','pln pdam indihome telkom'],['belanja','indomaret alfamart alfamidi superindo hypermart lotte giant carrefour transmart pasar swalayan minimarket toko'],['makan','resto restoran cafe kopi warung bakso mie ayam geprek kfc mcd pizza bakery roti']];
+const SKIP=/sub\s*-?\s*total|kembali|total\s*item|jml\s*item|qty|diskon|hemat|ppn|pajak|tunai|cash|kartu|debit|telp|tlp|npwp/,SK2=/kembali|tunai|cash|kartu|debit|telp|tlp|npwp/,DT=/\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/;
+function binarize(g,w,h,thr=.9,div=10,blur=1){if(blur){const t=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;s+=g[yy*w+xx];c++}}t[y*w+x]=s/c}g=t}
+const W=w+1,I=new Uint32Array(W*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*W+x+1]=I[y*W+x+1]+s}}
+const r=Math.max(12,Math.round(w/div)),o=new Uint8Array(w*h);
+for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),cnt=(x1-x0)*(y1-y0),sum=I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0];o[y*w+x]=g[y*w+x]*cnt<sum*thr?0:255}}return o}
+function fixNum(t){return t.replace(/[\dOoIl|SB][\dOoIl|SB.,]{3,}/g,m=>(m.match(/\d/g)||[]).length>=2?m.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/S/g,'5').replace(/B/g,'8'):m).replace(/(\d{1,3}) (\d{3})(?!\d)/g,'$1.$2')}
 function tok2n(t){if(/^\d{1,3}([.,]\d{3})+[.,]\d{2}$/.test(t))t=t.slice(0,-3);return parseInt(t.replace(/\D/g,''))||0}
 function amts(s){return(s.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,}/g)||[]).map(tok2n).filter(n=>n>=500&&n<1e8)}
-function parseReceipt(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean),low=L.slice(0,4).join(' ').toLowerCase();
+function cands(text){const s=new Set();fixNum(text).split('\n').forEach(l=>{if(!DT.test(l)&&!SK2.test(l.toLowerCase()))amts(l).forEach(v=>s.add(v))});return[...s].sort((a,b)=>b-a)}
+function parseReceipt(text){const L0=text.split('\n').map(s=>s.trim()).filter(Boolean),L=fixNum(text).split('\n').map(s=>s.trim()).filter(Boolean),low=L0.slice(0,4).join(' ').toLowerCase();
 const pri=s=>/grand\s*total/.test(s)?4:/total\s*(bayar|belanja|tagihan|akhir)|jumlah\s*(bayar|total)|tagihan/.test(s)?3:/\btotal\b/.test(s)?2:/jumlah/.test(s)?1:0;
-let best=null;L.forEach((l,i)=>{const s=l.toLowerCase();if(/sub\s*-?\s*total|kembali|total\s*item|jml\s*item|qty|diskon|hemat|ppn|pajak|tunai|cash|kartu|debit/.test(s))return;const p=pri(s);if(!p)return;let a=amts(l);if(!a.length&&L[i+1])a=amts(L[i+1]);if(!a.length)return;const v=Math.max(...a);if(!best||p>=best.p)best={p,v}});
-let amt=best?best.v:0;
-if(!amt){const a=[];L.forEach(l=>{if(!/\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{2,4}|tunai|cash|kembali|debit|kartu|telp|tlp|npwp/i.test(l))a.push(...amts(l))});amt=a.length?Math.max(...a):0}
+let best=null;L.forEach((l,i)=>{const s=l.toLowerCase().replace(/t[o0]ta[l1i|]/g,'total');if(SKIP.test(s))return;const p=pri(s);if(!p)return;let a=amts(l);if(!a.length&&L[i+1])a=amts(L[i+1]);if(!a.length)return;const v=Math.max(...a);if(!best||p>=best.p)best={p,v}});
+let amt=best?best.v:0;if(!amt){const c=cands(text);amt=c.length?c[0]:0}
 let d=null,m=text.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
 if(m&&+m[2]<=12&&+m[3]<=31)d=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
-else if(m=text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})(?!\d)/)){const y=m[3].length==2?'20'+m[3]:m[3];if(+m[2]<=12&&+m[1]<=31&&+y>=2000)d=`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+else if(m=text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})(?!\d)/)){let y=m[3].length==2?'20'+m[3]:m[3];if(+y>+today().slice(0,4)+1)y=y.replace(/^\d\d(\d\d)$/,'20$1');if(+m[2]<=12&&+m[1]<=31&&+y>=2000)d=`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
 if(d&&d>today())d=null;
-let toko=(L.find(l=>/[a-zA-Z]{3,}/.test(l))||'').replace(/[^A-Za-z0-9 &.'-]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+const toko=(L0.find(l=>/[a-zA-Z]{3,}/.test(l))||'').replace(/[^A-Za-z0-9 &.'-]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
 let cat=null;for(const [k,w] of STORE)if(w.split(' ').some(x=>low.includes(x))){cat=k;break}
-return{amt,d,toko,cat}}
+return{amt,d,toko,cat,sure:!!best}}
 //PARSE-END
 /* ===== Notifikasi ===== */
-async function sched(){const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN)return;try{
-let p=await LN.checkPermissions();if(p.display!=='granted'){p=await LN.requestPermissions();if(p.display!=='granted')return}
-const pend=await LN.getPending();if(pend.notifications.length)await LN.cancel({notifications:pend.notifications});
-const list=[];let i=1;const push=(title,body,d)=>{const at=new Date(d+'T08:00:00');if(at>new Date()&&list.length<60)list.push({id:i++,title,body,schedule:{at,allowWhileIdle:true}})};
-db.rem.forEach(r=>{if(r.due){push('⏰ '+r.title,'Jatuh tempo besok',addD(r.due,-1));push('⏰ '+r.title,'Jatuh tempo hari ini',r.due)}});
-db.rec.forEach(c=>push('🛒 '+c.name,'Sudah waktunya beli/bayar lagi hari ini',nextOf(c)));
-if(list.length)await LN.schedule({notifications:list})}catch(e){}}
+let LN=null;const CH='rutinku_pengingat',hr=()=>+(localStorage.getItem('rutinku_hr')||8);
+function ln(){if(LN)return LN;const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin)LN=C.registerPlugin('LocalNotifications');return LN}
+async function notifPerm(ask){const L=ln();if(!L)return'web';let p=await L.checkPermissions();if(p.display!=='granted'&&ask)p=await L.requestPermissions();return p.display}
+async function ensureCh(L){try{await L.createChannel({id:CH,name:'Pengingat RUTINKU',description:'Jatuh tempo dan jadwal beli',importance:4,visibility:1,vibration:true})}catch(e){}}
+let sBusy=false,sAgain=false;
+async function sched(){if(sBusy){sAgain=true;return}sBusy=true;try{await doSched()}catch(e){}finally{sBusy=false;if(sAgain){sAgain=false;sched()}}}
+async function doSched(){const L=ln();if(!L||await notifPerm(true)!=='granted')return;await ensureCh(L);
+const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications});
+const H=String(hr()).padStart(2,'0'),now=new Date(),C=[];
+const add=(title,body,d)=>{const at=new Date(d+'T'+H+':00:00');if(at>now)C.push({at,title,body})};
+db.rem.forEach(r=>{const t=(PRE[r.k]||PRE.lain).ic+' '+r.title;
+if(r.due)[-7,-3,-1,0,1,2,3].forEach(o=>add(t,o<0?`Jatuh tempo ${-o} hari lagi`:o==0?'Jatuh tempo hari ini':`Sudah lewat ${o} hari, jangan lupa ya`,addD(r.due,o)));
+if(r.km){const left=r.kmLast+r.kmEvery-r.kmNow;if(left<=500){add(t,left<=0?'Batas kilometer sudah tercapai':`Tinggal ${left} km lagi`,today());add(t,left<=0?'Batas kilometer sudah tercapai':`Tinggal ${left} km lagi`,addD(today(),1))}}});
+db.rec.forEach(c=>{const t=CATS[c.cat][0]+' '+c.name,n=nextOf(c);[-1,0,1].forEach(o=>add(t,o<0?'Besok waktunya beli/bayar lagi':o==0?'Hari ini waktunya beli/bayar lagi':'Sudah lewat sehari, sudah dibeli/dibayar?',addD(n,o)))});
+C.sort((x,y)=>x.at-y.at);const list=C.slice(0,120).map((n,i)=>({id:i+1,title:n.title,body:n.body,channelId:CH,smallIcon:'ic_stat_rutinku',schedule:{at:n.at,allowWhileIdle:true}}));
+if(list.length)await L.schedule({notifications:list})}
+function notifCard(){const hs=[];for(let i=5;i<=21;i++)hs.push(`<option value="${i}" ${i==hr()?'selected':''}>${String(i).padStart(2,'0')}.00</option>`);
+return `<div class="card"><h3>🔔 Notifikasi</h3><div id="ns" style="font-size:13px;line-height:1.6">Memeriksa…</div><div class="acts" id="ns_btns"></div><label>Jam pengingat</label><select onchange="localStorage.setItem('rutinku_hr',this.value);sched();toast('Jam pengingat disimpan ✓')">${hs.join('')}</select><div class="acts"><button class="sm" onclick="testNotif()">🧪 Tes notifikasi</button><button class="sm" onclick="sched().then(()=>toast('Jadwal diperbarui ✓'))">🔄 Atur ulang jadwal</button></div><p style="font-size:12px;color:var(--m);margin-top:10px;line-height:1.5">Jadwal: 7, 3, dan 1 hari sebelum jatuh tempo, di hari H, lalu 3 hari setelahnya kalau belum diselesaikan. Kalau notifikasi tidak muncul di HP Xiaomi, Oppo, Vivo, atau Samsung: buka Setelan > Aplikasi > RUTINKU > Baterai, pilih Tanpa batasan, dan aktifkan Mulai otomatis.</p></div>`}
+async function notifInit(){const L=ln(),b=$('#ns');if(!b)return;if(!L){b.textContent='Notifikasi hanya aktif di aplikasi Android, bukan di browser.';return}
+try{const p=await L.checkPermissions();let ex='granted';try{ex=(await L.checkExactNotificationSetting()).exact_alarm}catch(e){}
+b.innerHTML=(p.display==='granted'?'✅ Izin notifikasi aktif':'❌ Izin notifikasi belum aktif')+'<br>'+(ex==='granted'?'✅ Alarm tepat waktu aktif':'⚠️ Alarm tepat waktu belum diizinkan, notifikasi bisa telat');
+$('#ns_btns').innerHTML=(p.display!=='granted'?'<button class="sm" onclick="askPerm()">Izinkan notifikasi</button>':'')+(ex!=='granted'?'<button class="sm" onclick="askExact()">Izinkan alarm tepat waktu</button>':'')}catch(e){b.textContent='Gagal memeriksa: '+errS(e)}}
+async function askPerm(){await notifPerm(true);await sched();notifInit()}
+async function askExact(){try{await ln().changeExactNotificationSetting()}catch(e){toast(errS(e))}}
+async function testNotif(){const L=ln();if(!L)return toast('Hanya jalan di aplikasi Android');try{if(await notifPerm(true)!=='granted')return toast('Izin notifikasi belum diberikan');await ensureCh(L);
+await L.schedule({notifications:[{id:9999,title:'🔔 Tes RUTINKU',body:'Notifikasi berjalan dengan baik 🎉',channelId:CH,smallIcon:'ic_stat_rutinku',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});toast('Tunggu 5 detik ya (boleh tutup aplikasi)')}catch(e){toast(errS(e).slice(0,60))}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sched();if(tab==4)notifInit()}});
 render();sched();
+(function(){const hide=()=>{try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())C.registerPlugin('SplashScreen').hide()}catch(e){}};
+setTimeout(hide,150);setTimeout(()=>{const s=$('#splash');s.classList.add('off');setTimeout(()=>s.remove(),500)},1600)})();
 </script></body></html>
